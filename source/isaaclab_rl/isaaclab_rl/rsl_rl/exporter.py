@@ -53,7 +53,21 @@ class _TorchPolicyExporter(torch.nn.Module):
         # copy policy parameters
         self.estimator_enable = False
         if hasattr(policy, "estimator"):
+            # from torch.nn.utils import remove_weight_norm
+
+            # def remove_all_weight_norms(model):
+            #     for module in model.modules():
+            #         try:
+            #             remove_weight_norm(module)
+            #         except ValueError:  # 如果模块没有weight_norm则忽略
+            #             pass
+            # remove_all_weight_norms(policy)
+            def safe_copy_model(model):
+                new_model = type(model)()  # 创建新实例
+                new_model.load_state_dict(model.state_dict())
+                return new_model
             self.policy = copy.deepcopy(policy)
+            # self.policy = safe_copy_model(policy)
             self.estimator = copy.deepcopy(policy.estimator)
             # self.actor = copy.deepcopy(policy.actor)
             self.actor = copy.deepcopy(policy.actor)
@@ -111,10 +125,11 @@ class _TorchPolicyExporter(torch.nn.Module):
     #         return self.actor(torch.cat((x[:,self.one_step_idx],lantent), dim=-1))
     #     else:
     #         return self.actor(self.normalizer(x))
-        if self.estimator_enable:
-            return self.policy.dwaq_inference(self.normalizer(x))
-        else:
-            return self.actor(self.normalizer(x))
+        # print(self.estimator_enable)
+        # if not self.estimator_enable:
+        #     return self.policy.dwaq_inference(self.normalizer(x))
+        # else:
+        return self.actor(self.normalizer(x))
 
     @torch.jit.export
     def reset(self):
